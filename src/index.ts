@@ -113,10 +113,43 @@ export function camelCase<
   T extends string | readonly string[],
   UserCaseOptions extends CaseOptions = CaseOptions,
 >(str?: T, opts?: UserCaseOptions) {
-  return lowerFirst(pascalCase(str || "", opts)) as CamelCase<
-    T,
-    UserCaseOptions["normalize"]
-  >;
+  const inputStr = typeof str === "string" ? str : "";
+  const parts = Array.isArray(str) ? str : splitByCase(inputStr);
+
+  if (parts.length === 0) {
+    return "";
+  }
+
+  // Detect SCREAMING_SNAKE_CASE: all parts are entirely uppercase
+  const isAllUppercase =
+    parts.length > 1 &&
+    parts.every((p) => p.length > 0 && p === p.toUpperCase());
+
+  // Detect leading all-uppercase acronym (e.g., API in APIBaseURL)
+  const isLeadingAcronym =
+    parts[0] === parts[0].toUpperCase() && parts[0].length > 1;
+
+  // When normalize is requested or all parts are uppercase, normalize all parts
+  const shouldNormalize = opts?.normalize || isAllUppercase;
+
+  // Compute first part
+  let result: string;
+  if (shouldNormalize) {
+    result = lowerFirst(parts[0].toLowerCase());
+  } else if (isLeadingAcronym) {
+    result = parts[0].toLowerCase();
+  } else {
+    result = lowerFirst(parts[0]);
+  }
+
+  // Append remaining parts
+  for (let i = 1; i < parts.length; i++) {
+    result += shouldNormalize
+      ? upperFirst(parts[i].toLowerCase())
+      : upperFirst(parts[i]);
+  }
+
+  return result as CamelCase<T, UserCaseOptions["normalize"]>;
 }
 
 export function kebabCase(): "";

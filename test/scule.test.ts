@@ -59,8 +59,25 @@ describe("camelCase", () => {
   test.each([
     ["FooBarBaz", "fooBarBaz"],
     ["FOO_BAR", "fooBar"],
-  ])("%s => %s", (input, expected) => {
-    expect(camelCase(input, { normalize: true })).toMatchObject(expected);
+    // #123: leading acronym handling
+    ["APIBaseURL", "apiBaseURL"],
+    ["XMLParser", "xmlParser"],
+    ["HTTPSResponse", "httpsResponse"],
+    ["MY_API_KEY", "myApiKey"],
+    ["IDCard", "idCard"],
+    // Non-leading acronyms preserved
+    ["parseXML", "parseXML"],
+    ["myAPIKey", "myAPIKey"],
+  ])("%s => %s (no normalize)", (input, expected) => {
+    expect(camelCase(input)).toStrictEqual(expected);
+  });
+
+  test.each([
+    ["FooBarBaz", "fooBarBaz"],
+    ["FOO_BAR", "fooBar"],
+    ["MY_API_KEY", "myApiKey"],
+  ])("%s => %s (normalize)", (input, expected) => {
+    expect(camelCase(input, { normalize: true })).toStrictEqual(expected);
   });
 });
 
